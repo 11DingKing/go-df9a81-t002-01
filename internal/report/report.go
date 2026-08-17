@@ -151,11 +151,8 @@ func writeCSV(path string, header []string, rows [][]string) error {
 	if err != nil {
 		return fmt.Errorf("report: create %s: %w", path, err)
 	}
-	w := csv.NewWriter(fh)
-	// Release the buffer and the file handle on every return path, including
-	// the error paths below.
-	defer w.Flush()
 	defer fh.Close()
+	w := csv.NewWriter(fh)
 	if err := w.Write(header); err != nil {
 		return err
 	}
@@ -164,6 +161,9 @@ func writeCSV(path string, header []string, rows [][]string) error {
 			return err
 		}
 	}
+	// Flush the buffered rows into the still-open file and report any write
+	// error before the deferred Close runs.
+	w.Flush()
 	return w.Error()
 }
 
